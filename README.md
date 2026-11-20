@@ -89,6 +89,12 @@ https://gitlab.com/pixelbrackets/pap/
 
 Mirror https://github.com/pixelbrackets/pap/ (Issues & Pull Requests mirrored to GitLab)
 
+## Documentation
+
+https://pixelbrackets.gitlab.io/pap/
+
+For LLMs and AI agents: llms.txt ([web](https://pixelbrackets.gitlab.io/pap/llms.txt) / [local](./llms.txt))
+
 ## Usage
 
 This section gives a brief overview of available commands and common tasks,
