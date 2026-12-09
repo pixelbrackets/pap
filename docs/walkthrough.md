@@ -265,6 +265,7 @@ PHPUnit or any other unit test framework on your local code.
 settings:
   unit-test:
     phpunit:
+      working-directory: ./
       config: phpunit.xml
 ```
 
@@ -336,6 +337,7 @@ settings:
       - src/
   unit-test:
     phpunit:
+      working-directory: ./
       config: phpunit.xml
   integration-test:
     codeception:

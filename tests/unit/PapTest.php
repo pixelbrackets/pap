@@ -21,7 +21,6 @@ class PapTest extends TestCase
         $parameters = ['stage' => 'local'];
         $reflection = new \ReflectionClass(get_class($pap));
         $method = $reflection->getMethod($methodName);
-        $method->setAccessible(true);
         $actualOutput = $method->invokeArgs($pap, $parameters);
 
         $this->assertEquals($expectedOutput, $actualOutput);
