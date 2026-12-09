@@ -144,7 +144,11 @@ class PapCommandsTest extends TestCase
                 0,
                 'smoketest', '-s', 'live' // Backwards compatible alias
             ],
-
+            [
+                'Stage origin not configured',
+                1,
+                'smoketest', '-s', 'faulty' // Alias passes on the exit code
+            ],
             // Deploy commands (test error messages without actual SSH)
             [
                 'Stage not configured',

@@ -188,7 +188,7 @@ class RoboFile extends \Robo\Tasks
 
         if (file_exists($targetDir . 'pap.yml')) {
             if (false === $this->io()->confirm('pap.yml already exists. Overwrite?', false)) {
-                $this->say('Aborted');
+                $this->say('Aborted - Existing pap.yml was not changed');
                 return;
             }
         }
@@ -280,7 +280,7 @@ class RoboFile extends \Robo\Tasks
      */
     public function lint()
     {
-        $this->lintCheck();
+        return $this->lintCheck();
     }
 
     /**
@@ -335,7 +335,7 @@ class RoboFile extends \Robo\Tasks
     public function test($stage = '', array $options = ['stage|s' => null, 'group|g' => null, 'suite' => null])
     {
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
-        $this->testIntegration('', $options);
+        return $this->testIntegration('', $options);
     }
 
     /**
@@ -344,7 +344,7 @@ class RoboFile extends \Robo\Tasks
      */
     public function unittest()
     {
-        $this->testUnit();
+        return $this->testUnit();
     }
 
     /**
@@ -374,10 +374,12 @@ class RoboFile extends \Robo\Tasks
         $composerPath = $this->getBuildProperty('settings.composer.phar') ?? 'composer';
 
         // Install PHPUnit in working directory
-        $this->taskComposerInstall($composerPath)
+        $install = $this->taskComposerInstall($composerPath)
             ->ignorePlatformRequirements()
-            ->workingDir($repositoryPath . $phpunitWorkingDirectory)
-            ->run();
+            ->workingDir($repositoryPath . $phpunitWorkingDirectory);
+        if ($install->run()->wasSuccessful() !== true) {
+            throw new \Robo\Exception\TaskException($this, 'Installing PHPUnit failed');
+        }
 
         $phpunit = $this->taskPhpUnit($repositoryPath . $phpunitWorkingDirectory . 'vendor/bin/phpunit')
             ->dir($repositoryPath . $phpunitWorkingDirectory);
@@ -399,7 +401,7 @@ class RoboFile extends \Robo\Tasks
     public function integrationtest($stage = '', array $options = ['stage|s' => null, 'group|g' => null, 'suite' => null])
     {
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
-        $this->testIntegration('', $options);
+        return $this->testIntegration('', $options);
     }
 
     /**
@@ -447,10 +449,12 @@ class RoboFile extends \Robo\Tasks
         }
 
         // Install Codeception in working directory
-        $this->taskComposerInstall($composerPath)
+        $install = $this->taskComposerInstall($composerPath)
             ->ignorePlatformRequirements()
-            ->workingDir($repositoryPath . $codeceptionDirectory)
-            ->run();
+            ->workingDir($repositoryPath . $codeceptionDirectory);
+        if ($install->run()->wasSuccessful() !== true) {
+            throw new \Robo\Exception\TaskException($this, 'Installing Codeception failed');
+        }
 
         // Pass stage origin to codeception - modify superglobal ENV
         // since putenv() wont catch on with the codeception configuration loader
@@ -499,45 +503,56 @@ class RoboFile extends \Robo\Tasks
         $this->say('Building assets');
 
         if (false === empty($assetSettings['mirror'])) {
-            $this->taskMirrorDir([
+            $mirror = $this->taskMirrorDir([
                 $repositoryPath . $assetSettings['mirror']['source'] => $repositoryPath . $assetSettings['mirror']['target']
-            ])->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)->run();
+            ])->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE);
+            if ($mirror->run()->wasSuccessful() !== true) {
+                throw new \Robo\Exception\TaskException($this, 'Mirroring assets failed');
+            }
         }
 
         if (false === empty($assetSettings['minify-css'])) {
             foreach ($assetSettings['minify-css'] as $minifyPaths) {
-                $this->taskMinify($repositoryPath . $minifyPaths['source'])
+                $minify = $this->taskMinify($repositoryPath . $minifyPaths['source'])
                     ->to($repositoryPath . $minifyPaths['target'])
-                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
-                    ->run();
+                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE);
+                if ($minify->run()->wasSuccessful() !== true) {
+                    throw new \Robo\Exception\TaskException($this, 'Minifying CSS failed');
+                }
             }
         }
 
         if (false === empty($assetSettings['minify-js'])) {
             foreach ($assetSettings['minify-js'] as $minifyPaths) {
-                $this->taskMinify($repositoryPath . $minifyPaths['source'])
+                $minify = $this->taskMinify($repositoryPath . $minifyPaths['source'])
                     ->to($repositoryPath . $minifyPaths['target'])
-                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
-                    ->run();
+                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE);
+                if ($minify->run()->wasSuccessful() !== true) {
+                    throw new \Robo\Exception\TaskException($this, 'Minifying JS failed');
+                }
             }
         }
 
         if (false === empty($assetSettings['concat'])) {
             foreach ($assetSettings['concat'] as $concatPaths) {
                 // prefix path to each source item
-                $this->taskConcat(preg_filter('/^/', $repositoryPath, $concatPaths['sources']))
+                $concat = $this->taskConcat(preg_filter('/^/', $repositoryPath, $concatPaths['sources']))
                     ->to($repositoryPath . $concatPaths['target'])
-                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
-                    ->run();
+                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE);
+                if ($concat->run()->wasSuccessful() !== true) {
+                    throw new \Robo\Exception\TaskException($this, 'Concatenating assets failed');
+                }
             }
         }
 
         if (false === empty($assetSettings['minify-img'])) {
             foreach ($assetSettings['minify-img'] as $minifyPaths) {
-                $this->taskImageMinify($repositoryPath . $minifyPaths['source'])
+                $minify = $this->taskImageMinify($repositoryPath . $minifyPaths['source'])
                     ->to($repositoryPath . $minifyPaths['target'])
-                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
-                    ->run();
+                    ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE);
+                if ($minify->run()->wasSuccessful() !== true) {
+                    throw new \Robo\Exception\TaskException($this, 'Minifying images failed');
+                }
             }
         }
     }
@@ -674,10 +689,12 @@ class RoboFile extends \Robo\Tasks
 
         // Missing stage = Use Composer Working Directory in Repository
         if ($options['stage'] === null) {
-            $this->taskExec('composer')
+            $composer = $this->taskExec('composer')
                 ->rawArg($options['command'])
-                ->dir($this->getBuildProperty('repository-path') . $this->getBuildProperty('settings.composer.working-directory'))
-                ->run();
+                ->dir($this->getBuildProperty('repository-path') . $this->getBuildProperty('settings.composer.working-directory'));
+            if ($composer->run()->wasSuccessful() !== true) {
+                throw new \Robo\Exception\TaskException($this, 'Composer command failed');
+            }
             return;
         }
 
@@ -724,15 +741,17 @@ class RoboFile extends \Robo\Tasks
 
         $this->say('Preparing sync paths');
         foreach ((array)$syncPaths as $syncPath) {
-            $this->taskRsync()
+            $prepare = $this->taskRsync()
                 ->recursive()
                 ->archive()
                 ->exclude($syncPath['exclude'] ?? [])
                 ->fromPath($this->getBuildProperty('repository-path') . $syncPath['source'])
                 ->toPath($this->getBuildProperty('repository-path') . $syncPath['target'])
                 ->delete()
-                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE)
-                ->run();
+                ->setVerbosityThreshold(VerbosityThresholdInterface::VERBOSITY_VERBOSE);
+            if ($prepare->run()->wasSuccessful() !== true) {
+                throw new \Robo\Exception\TaskException($this, 'Preparing sync paths failed');
+            }
         }
     }
 
@@ -932,6 +951,7 @@ class RoboFile extends \Robo\Tasks
      * @param string $stage Target stage (eg. local or live)
      * @param array $options
      * @option $stage Target stage (eg. local or live)
+     * @return CommandError|void
      * @throws \Robo\Exception\TaskException
      */
     public function publish($stage = '', array $options = ['stage|s' => null])
@@ -939,7 +959,13 @@ class RoboFile extends \Robo\Tasks
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
         $this->lint();
         $this->testUnit();
-        $this->deploy('', ['stage' => $options['stage']]);
+
+        $deploy = $this->deploy('', ['stage' => $options['stage']]);
+        if ($deploy instanceof CommandError) {
+            return $deploy;
+        }
+
+        // Missing configuration (eg. no stage origin) is reported but skipped on purpose
         $this->testSmoke('', ['stage' => $options['stage']]);
         $this->testIntegration('', ['stage' => $options['stage']]);
     }
@@ -951,7 +977,7 @@ class RoboFile extends \Robo\Tasks
     public function smoketest($stage = '', array $options = ['stage|s' => null])
     {
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
-        $this->testSmoke('', $options);
+        return $this->testSmoke('', $options);
     }
 
     /**
@@ -1089,7 +1115,10 @@ class RoboFile extends \Robo\Tasks
         $remoteCommand = 'cd ' . $stageProperties['working-directory'] . ' && ' . $options['command'];
 
         $this->io()->note('Executing on ' . $options['stage'] . ': ' . $options['command']);
-        passthru('ssh -t ' . $sshConnection . $sshPort . ' ' . escapeshellarg($remoteCommand));
+        passthru('ssh -t ' . $sshConnection . $sshPort . ' ' . escapeshellarg($remoteCommand), $exitCode);
+        if ($exitCode !== 0) {
+            return new CommandError('Remote command failed', $exitCode);
+        }
     }
 
     /**
