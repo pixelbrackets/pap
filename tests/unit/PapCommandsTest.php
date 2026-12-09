@@ -54,6 +54,11 @@ class PapCommandsTest extends TestCase
                 'show',
             ],
             [
+                'sync-paths',
+                0,
+                'show',
+            ],
+            [
                 'Stage',
                 0,
                 'show', 'stages',
@@ -150,6 +155,11 @@ class PapCommandsTest extends TestCase
                 'Stage not configured',
                 0,
                 'deploy', '-s', 'not-existing-stage'
+            ],
+            [
+                'Skipping synchronisation - No host configured',
+                0,
+                'deploy', '-s', 'local'
             ],
 
             // SSH commands (test error messages)

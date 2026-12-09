@@ -1,5 +1,12 @@
 settings:
   default-stage: local
+  sync-paths:
+    - source: src/
+      target: src/
+      exclude:
+        - '*.md'
+    - source: composer.json
+      target: composer.json
   assets:
     scripts:
       - echo "buildassets script"
