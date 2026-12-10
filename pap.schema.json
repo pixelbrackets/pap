@@ -1,0 +1,326 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://pap.app.pixelbrackets.de/pap.schema.json",
+  "title": "PAP configuration",
+  "description": "Configuration file of PAP (pap.yml, pap.local.yml). See https://pap.app.pixelbrackets.de/docs/configuration.html",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "settings": {
+      "description": "General settings, used for all stages",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository-path": {
+          "description": "Absolute path to the Git root directory, with trailing slash. Override only if auto-detection fails",
+          "type": "string"
+        },
+        "default-stage": {
+          "description": "Stage used when a command is called without a stage. Usually set in pap.local.yml",
+          "type": "string",
+          "default": "local"
+        },
+        "sync-lock-timeout": {
+          "description": "Seconds after the last deploy in which sync is allowed",
+          "$ref": "#/definitions/integer",
+          "default": 259200
+        },
+        "sync-paths": {
+          "description": "Directories to synchronize from the Git repository to the stage (used by deploy and sync)",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/syncPath"
+          }
+        },
+        "prepare-sync-paths": {
+          "description": "Rearrange files inside the Git repository before the synchronization starts",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/syncPath"
+          }
+        },
+        "composer": {
+          "description": "Composer fetches packages during build and deploy. Composer tasks are skipped if missing",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "working-directory": {
+              "description": "Directory with the composer.json, relative to the Git root directory",
+              "type": "string"
+            },
+            "phar": {
+              "description": "Path to the Composer binary on the local machine",
+              "type": "string",
+              "default": "composer"
+            }
+          }
+        },
+        "assets": {
+          "description": "Build assets with buildassets",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mirror": {
+              "description": "Copy directory source to directory target",
+              "$ref": "#/definitions/sourceTarget"
+            },
+            "minify-css": {
+              "description": "Minify CSS file source and write it to file target",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/sourceTarget"
+              }
+            },
+            "minify-js": {
+              "description": "Minify JavaScript file source and write it to file target",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/sourceTarget"
+              }
+            },
+            "concat": {
+              "description": "Concat a list of files sources into file target",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "sources": {
+                    "$ref": "#/definitions/stringList"
+                  },
+                  "target": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "minify-img": {
+              "description": "Minify images source (wildcards allowed) into directory target",
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/sourceTarget"
+              }
+            },
+            "scripts": {
+              "description": "Run these shell commands instead - all other asset options are ignored",
+              "$ref": "#/definitions/stringList"
+            }
+          }
+        },
+        "lint": {
+          "description": "Validate files with lint",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lint-paths": {
+              "description": "Directories to check with the PHP linter (php -l)",
+              "$ref": "#/definitions/stringList"
+            },
+            "scripts": {
+              "description": "Run these shell commands instead - lint-paths is ignored",
+              "$ref": "#/definitions/stringList"
+            },
+            "fix": {
+              "description": "Fix files automatically, used by lint:fix",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "scripts": {
+                  "$ref": "#/definitions/stringList"
+                }
+              }
+            }
+          }
+        },
+        "unit-test": {
+          "description": "Run unit tests against the local code with test:unit",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "phpunit": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "working-directory": {
+                  "description": "Directory to run PHPUnit in",
+                  "type": "string"
+                },
+                "config": {
+                  "description": "PHPUnit configuration file, relative to the working directory",
+                  "type": "string"
+                }
+              }
+            },
+            "scripts": {
+              "description": "Run these shell commands instead - phpunit is ignored",
+              "$ref": "#/definitions/stringList"
+            }
+          }
+        },
+        "integration-test": {
+          "description": "Run Codeception tests against a deployed stage with test",
+          "$ref": "#/definitions/integrationTest"
+        },
+        "test": {
+          "description": "Legacy key of integration-test",
+          "$ref": "#/definitions/integrationTest"
+        },
+        "watch": {
+          "description": "The watch task syncs changed files to a stage right away",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "working-directory": {
+              "description": "Directory to watch. Must not contain a target of prepare-sync-paths",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "stages": {
+      "description": "Each key is the name of a stage, used as command argument (eg. pap deploy live)",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/stage"
+      }
+    },
+    "repository-path": {
+      "description": "Deprecated, use settings.repository-path",
+      "type": "string"
+    },
+    "sync-lock-timeout": {
+      "description": "Deprecated, use settings.sync-lock-timeout",
+      "$ref": "#/definitions/integer"
+    }
+  },
+  "definitions": {
+    "integer": {
+      "description": "Integer, or a reference to another value (${…})",
+      "type": ["integer", "string"],
+      "pattern": "^\\$\\{.+\\}$"
+    },
+    "stringList": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sourceTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "syncPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "description": "Directory or file, relative to the Git root directory",
+          "type": "string"
+        },
+        "target": {
+          "description": "Directory or file, relative to the working-directory of the stage (sync-paths) or the Git root directory (prepare-sync-paths)",
+          "type": "string"
+        },
+        "exclude": {
+          "description": "Rsync exclude patterns, eg. cache/ or *.log",
+          "$ref": "#/definitions/stringList"
+        }
+      }
+    },
+    "integrationTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codeception": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "working-directory": {
+              "description": "Directory with the Codeception setup, usually test/",
+              "type": "string"
+            },
+            "suite": {
+              "description": "Test suite to run, eg. acceptance",
+              "type": "string"
+            }
+          }
+        },
+        "scripts": {
+          "description": "Run these shell commands instead - codeception is ignored",
+          "$ref": "#/definitions/stringList"
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "description": "SSH user",
+          "type": "string"
+        },
+        "host": {
+          "description": "SSH host (domain or IP address). Without a host, file synchronization is skipped",
+          "type": "string"
+        },
+        "port": {
+          "description": "SSH port",
+          "$ref": "#/definitions/integer",
+          "default": 22
+        },
+        "working-directory": {
+          "description": "Absolute path on the host, with trailing slash",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Public URL of the app, used by view, test:smoke and test:integration",
+          "type": "string"
+        },
+        "rsync": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "options": {
+              "description": "Rsync arguments, eg. -razc",
+              "type": "string"
+            }
+          }
+        },
+        "composer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "phar": {
+              "description": "Path to the Composer binary on the host",
+              "type": "string",
+              "default": "composer"
+            }
+          }
+        },
+        "lock-branches": {
+          "description": "deploy stops if the current Git branch is not listed here",
+          "$ref": "#/definitions/stringList"
+        },
+        "test": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deny-groups": {
+              "description": "Codeception groups to exclude when testing this stage",
+              "$ref": "#/definitions/stringList"
+            }
+          }
+        }
+      }
+    }
+  }
+}
