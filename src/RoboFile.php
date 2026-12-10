@@ -253,11 +253,13 @@ class RoboFile extends \Robo\Tasks
             $config['settings']['lint'] = ['lint-paths' => $directoryPaths];
         }
 
-        $header = '# PAP configuration file' . PHP_EOL
+        $header = '# yaml-language-server: $schema=https://pap.app.pixelbrackets.de/pap.schema.json' . PHP_EOL
+            . '# PAP configuration file' . PHP_EOL
             . '# See https://github.com/pixelbrackets/pap for documentation' . PHP_EOL . PHP_EOL;
         file_put_contents($targetDir . 'pap.yml', $header . Yaml::dump($config, 5, 2));
 
-        $template = '# Copy this file to pap.local.yml and adapt to your local setup' . PHP_EOL
+        $template = '# yaml-language-server: $schema=https://pap.app.pixelbrackets.de/pap.schema.json' . PHP_EOL
+            . '# Copy this file to pap.local.yml and adapt to your local setup' . PHP_EOL
             . '# pap.local.yml is gitignored and not committed' . PHP_EOL
             . '# When no host is configured, PAP skips file synchronization on this stage' . PHP_EOL . PHP_EOL;
         $localConfig = [

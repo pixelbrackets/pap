@@ -89,6 +89,10 @@ Settings:
 - `settings.test.codeception.working-directory`, `settings.test.codeception.suite` - Codeception setup
 - `settings.watch.working-directory` - directory to watch
 
+All options are described in the JSON schema
+https://pap.app.pixelbrackets.de/pap.schema.json - use it to validate
+a `pap.yml` before running PAP.
+
 The sections `assets`, `lint`, `lint.fix`, `unit-test` and `test` accept a
 `scripts:` list instead, which replaces the built-in implementation with
 custom shell commands.

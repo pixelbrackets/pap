@@ -11,6 +11,7 @@ This is roughly what `pap init` generates. It deploys the `src/` directory
 to one stage and installs Composer packages there.
 
 ```yaml
+# yaml-language-server: $schema=https://pap.app.pixelbrackets.de/pap.schema.json
 settings:
   sync-paths:
     - source: src/
@@ -30,6 +31,17 @@ stages:
 
 Start with this and add only the sections you need from the reference below.
 Every section is optional - a task without configuration does nothing.
+
+## Editor Support
+
+PAP provides a [JSON schema](https://pap.app.pixelbrackets.de/pap.schema.json)
+of all options. Editors may use it for autocompletion and to mark unknown keys
+or wrong types. Add this line at the top of `pap.yml` and `pap.local.yml`
+(`pap init` adds it automatically):
+
+```yaml
+# yaml-language-server: $schema=https://pap.app.pixelbrackets.de/pap.schema.json
+```
 
 ## Path Conventions
 

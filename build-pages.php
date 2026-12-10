@@ -11,12 +11,13 @@
 
 require __DIR__ . '/vendor/autoload.php';
 
-// Copy files served as they are (llms.txt, images)
+// Copy files served as they are (llms.txt, JSON schema, images)
 $publicPath = __DIR__ . '/public/';
 if (false === is_dir($publicPath . 'docs')) {
     mkdir($publicPath . 'docs', 0755, true);
 }
 copy(__DIR__ . '/llms.txt', $publicPath . 'llms.txt');
+copy(__DIR__ . '/pap.schema.json', $publicPath . 'pap.schema.json');
 foreach (glob(__DIR__ . '/docs/*') as $file) {
     copy($file, $publicPath . 'docs/' . basename($file));
 }

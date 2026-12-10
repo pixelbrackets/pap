@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://pap.app.pixelbrackets.de/pap.schema.json
 settings:
   default-stage: local
   sync-paths:
@@ -26,9 +27,6 @@ settings:
   integration-test:
     scripts:
       - echo "integration test script"
-  test:
-    scripts:
-      - echo "test script"
   watch:
     working-directory: src/
   composer:
