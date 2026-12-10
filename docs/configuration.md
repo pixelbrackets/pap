@@ -47,9 +47,14 @@ General settings, used for all stages.
 
 | Key                 | Type    | Default            | Description                                                                                                                       |
 |---------------------|---------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `repository-path`   | string  | auto-detected      | Absolute path to the Git root directory. Override only if auto-detection fails (worktrees, bare repos, no git binary available). |
+| `repository-path`   | string  | auto-detected      | Absolute path to the Git root directory. Override only if auto-detection fails (worktrees, bare repos, no git binary available).  |
 | `default-stage`     | string  | `local`            | Stage used when a command is called without a stage. Usually set in `pap.local.yml`.                                              |
-| `sync-lock-timeout` | integer | `259200` (3 days)  | Seconds after the last deployment until `sync` requires a full `deploy` again.                                                    |
+| `sync-lock-timeout` | integer | `259200` (3 days)  | Seconds after your last `deploy` in which `sync` is allowed. Afterwards `sync` stops and asks for a full `deploy` workflow again. |
+
+`sync` is meant for quick edits right after a `deploy`, it only runs the rsync command again
+skipping any builds or composer tasks. When you fetch new commit in the meantime,
+or change several files, your build files become outdated. This guard reminds you that this
+is a short aide only and lets you trigger the build process again.
 
 ### `settings.sync-paths`
 

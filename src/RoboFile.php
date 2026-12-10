@@ -40,8 +40,13 @@ class RoboFile extends \Robo\Tasks
         ]);
 
         // Calculate absolute path to Git repository root if not set already
-        // Can be overridden via »repository-path« in pap.yml as a fallback
+        // Can be overridden via »settings.repository-path« in pap.yml as a fallback
         // for non-standard Git setups (worktrees, bare repos, missing git binary)
+        // @deprecated Top-level key »repository-path« is supported for backwards compatibility
+        $configuredRepositoryPath = Robo::config()->get('settings.repository-path');
+        if (false === empty($configuredRepositoryPath)) {
+            Robo::config()->set('repository-path', $configuredRepositoryPath);
+        }
         if (true === empty(Robo::config()->get('repository-path'))) {
             $repositoryPath = $this->getGitRootPath();
             if ($repositoryPath !== null) {
@@ -886,7 +891,10 @@ class RoboFile extends \Robo\Tasks
         }
 
         // Last deployment > configured timeout (default 3 days)
-        $lockTimeout = (int)($this->getBuildProperty('sync-lock-timeout') ?: 259200);
+        // @deprecated Top-level key »sync-lock-timeout« is supported for backwards compatibility
+        $lockTimeout = (int)($this->getBuildProperty('settings.sync-lock-timeout')
+            ?: $this->getBuildProperty('sync-lock-timeout')
+            ?: 259200);
         if (((int)$lock[2] + $lockTimeout) < time()) {
             $this->io()->warning('The last deployment is too long ago');
             return false;
