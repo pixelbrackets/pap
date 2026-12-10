@@ -116,9 +116,11 @@ composer install
 **Quick Tips:**
 - Run `./vendor/bin/pap` to see all available tasks
 - Add `--help` to each task command to see all available options
-- Add `--simulate` to each task command to run in dry-mode first
+- Add `--simulate` to each task command to trigger a dry run first
+  - User defined scripts and remote commands are not executed in this mode
+  - Sync runs a rsync dry run and lists all files which _would_ change on the stage
 - Most tasks have a stage as target, passed as argument (eg. `deploy live`) or with `--stage <stagename>`
-  - If no stagename is passed, the name "local" is used as default - use this for development on your local machine
+  - If no stage name is passed, the name "local" is used as default - use this for development on your local machine
 
 Some common tasks are:
 

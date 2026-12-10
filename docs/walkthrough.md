@@ -81,9 +81,11 @@ Before we start configuring PAP, here are some helpful tips for working with PAP
 
 - Run `./vendor/bin/pap` to see all available tasks
 - Add `--help` to each task command, to see all available options
-- Add `--simulate` to each task command, to run in dry-mode first
+- Add `--simulate` to each task command to trigger a dry run first
+  - User defined scripts and remote commands are not executed in this mode
+  - Sync runs a rsync dry run and lists all files which _would_ change on the stage
 - Most tasks have a stage as target, passed as argument (eg. `deploy live`) or with `--stage <stagename>`
-- If no stagename is passed, the default stage is used — by default this is "local",
+- If no stage name is passed, the default stage is used — by default this is "local",
   but you can change it with `default-stage` in `pap.local.yml` (see [Configuration](configuration.md))
 - Run `./vendor/bin/pap show` to see a pretty print of your configuration for debugging
 

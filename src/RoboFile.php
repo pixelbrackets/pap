@@ -116,6 +116,16 @@ class RoboFile extends \Robo\Tasks
     }
 
     /**
+     * Check if the global option »--simulate« is set
+     *
+     * @return bool
+     */
+    private function isSimulated()
+    {
+        return (bool)Robo::config()->get(\Robo\Config\Config::SIMULATE);
+    }
+
+    /**
      * Get the default stage name for all tasks from configuration
      *
      * @return string Default stage name
@@ -151,6 +161,14 @@ class RoboFile extends \Robo\Tasks
     protected function runScripts($scripts, $workingDirectory = null)
     {
         $workingDirectory = $workingDirectory ?? $this->getBuildProperty('repository-path');
+
+        // User defined scripts can not be simulated, so skip them entirely
+        if (true === $this->isSimulated()) {
+            foreach ($scripts as $script) {
+                $this->say('Dry Run Simulation - Skipping script: ' . $script);
+            }
+            return;
+        }
 
         foreach ($scripts as $script) {
             $process = Process::fromShellCommandline($script, $workingDirectory);
@@ -799,9 +817,38 @@ class RoboFile extends \Robo\Tasks
                 ->delete()
                 ->verbose();
 
+            if (true === $this->isSimulated()) {
+                $this->syncDryRun($sync);
+                continue;
+            }
+
             if ($sync->run()->wasSuccessful() !== true) {
                 throw new \Robo\Exception\TaskException($this, 'Synchronization failed');
             }
+        }
+    }
+
+    /**
+     * Run a real rsync dry run to list files which would change on the stage
+     *
+     * Robo only prints the rsync command in simulation mode, this
+     * method executes rsync with »--dry-run« instead to show actual changes.
+     *
+     * @param \Robo\Task\Remote\Rsync|\Robo\Collection\CollectionBuilder $sync
+     * @throws \Robo\Exception\TaskException
+     */
+    protected function syncDryRun($sync)
+    {
+        $sync->dryRun()->itemizeChanges();
+        $process = Process::fromShellCommandline($sync->getCommand());
+        $process->setTimeout(null);
+        $this->say('Dry Run Simulation - Skipping rsync: ' . $process->getCommandLine());
+        $process->run(function ($type, $buffer) {
+            $this->output()->write($buffer);
+        });
+
+        if (!$process->isSuccessful()) {
+            throw new \Robo\Exception\TaskException($this, 'Rsync dry run failed');
         }
     }
 
@@ -914,6 +961,11 @@ class RoboFile extends \Robo\Tasks
      */
     protected function setLockFile(string $stage)
     {
+        // skip in simulation, we only lock actual changes
+        if (true === $this->isSimulated()) {
+            return;
+        }
+
         $lock = $stage . ',' . $this->getCurrentGitBranch() . ',' . time();
         file_put_contents($this->configDirectory . '.pap.lock', $lock);
     }
@@ -1113,6 +1165,11 @@ class RoboFile extends \Robo\Tasks
         $sshConnection = $stageProperties['user'] . '@' . $stageProperties['host'];
         $sshPort = (false === empty($stageProperties['port']))? ' -p' . (int)$stageProperties['port'] : '';
         $remoteCommand = 'cd ' . $stageProperties['working-directory'] . ' && ' . $options['command'];
+
+        if (true === $this->isSimulated()) {
+            $this->say('Dry Run Simulation - Skipping remote command on ' . $options['stage'] . ': ' . $options['command']);
+            return;
+        }
 
         $this->io()->note('Executing on ' . $options['stage'] . ': ' . $options['command']);
         passthru('ssh -t ' . $sshConnection . $sshPort . ' ' . escapeshellarg($remoteCommand), $exitCode);

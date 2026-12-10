@@ -149,6 +149,19 @@ class PapCommandsTest extends TestCase
                 1,
                 'smoketest', '-s', 'faulty' // Alias passes on the exit code
             ],
+
+            // Simulation mode (user defined scripts are not executed)
+            [
+                'Simulation - Skipping script: echo "my lint check script"',
+                0,
+                'lint', '--simulate'
+            ],
+            [
+                'Simulation - Skipping remote command on live: ls',
+                0,
+                'ssh:exec', '-s', 'live', '-c', 'ls', '--simulate'
+            ],
+
             // Deploy commands (test error messages without actual SSH)
             [
                 'Stage not configured',
