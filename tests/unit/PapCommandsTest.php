@@ -63,6 +63,11 @@ class PapCommandsTest extends TestCase
                 0,
                 'show', 'stages',
             ],
+            [
+                'Configuration is valid',
+                0,
+                'validate',
+            ],
 
             // Lint commands
             [
@@ -230,5 +235,40 @@ class PapCommandsTest extends TestCase
         // Confirm that our output and status code match expectations
         $this->assertStringContainsString($expectedOutput, $actualOutput);
         $this->assertEquals($expectedStatus, $statusCode);
+    }
+
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testValidateReportsSchemaErrors()
+    {
+        // Change working directory to load the invalid fixture file
+        chdir(__DIR__ . '/../fixtures/invalid-schema/');
+
+        list($actualOutput, $statusCode) = $this->execute(['pap', 'validate'], $this->commandClass);
+
+        $this->assertEquals(1, $statusCode);
+        $this->assertStringContainsString('Configuration is invalid', $actualOutput);
+        $this->assertStringContainsString('The property sync-path is not defined', $actualOutput);
+        $this->assertStringContainsString('stages.live.port', $actualOutput);
+    }
+
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testValidateReportsMissingValues()
+    {
+        // Change working directory to load the invalid fixture file
+        chdir(__DIR__ . '/../fixtures/invalid-values/');
+
+        list($actualOutput, $statusCode) = $this->execute(['pap', 'validate'], $this->commandClass);
+
+        $this->assertEquals(1, $statusCode);
+        $this->assertStringContainsString('Configuration is invalid', $actualOutput);
+        $this->assertStringContainsString('Stage »missing« is not configured', $actualOutput);
+        $this->assertStringContainsString('stages.live - Missing »user«', $actualOutput);
+        $this->assertStringContainsString('settings.sync-paths[0] - Both »source« and »target« are required', $actualOutput);
     }
 }

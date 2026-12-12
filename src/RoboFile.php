@@ -21,6 +21,7 @@ use Robo\Robo;
 use Symfony\Component\Console\Helper\ProgressIndicator;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
+use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 class RoboFile extends \Robo\Tasks
@@ -32,12 +33,12 @@ class RoboFile extends \Robo\Tasks
         // Calculate path to configuration directory
         $this->configDirectory = $this->findConfigDirectory();
 
-        Robo::loadConfiguration([
-            realpath($this->configDirectory . 'build.common.properties.yml'), // Keep for backwards compatibility
-            realpath($this->configDirectory . 'build.local.properties.yml'), // Keep for backwards compatibility
-            realpath($this->configDirectory . 'pap.yml'),
-            realpath($this->configDirectory . 'pap.local.yml')
-        ]);
+        try {
+            Robo::loadConfiguration(array_map('realpath', $this->getConfigFiles()));
+        } catch (ParseException $e) {
+            Robo::output()->writeln('<error>[ERROR] Invalid configuration file: ' . $e->getMessage() . '</error>');
+            exit(1);
+        }
 
         // Calculate absolute path to Git repository root if not set already
         // Can be overridden via »settings.repository-path« in pap.yml as a fallback
@@ -93,6 +94,21 @@ class RoboFile extends \Robo\Tasks
 
         // Fall back to current working directory (e.g. for init command)
         return $cwd . '/';
+    }
+
+    /**
+     * Get the paths of all configuration files, later files override earlier ones
+     *
+     * @return string[] Paths of all configuration files, existing or not
+     */
+    private function getConfigFiles()
+    {
+        return [
+            $this->configDirectory . 'build.common.properties.yml', // Keep for backwards compatibility
+            $this->configDirectory . 'build.local.properties.yml', // Keep for backwards compatibility
+            $this->configDirectory . 'pap.yml',
+            $this->configDirectory . 'pap.local.yml',
+        ];
     }
 
     /**
@@ -1223,6 +1239,118 @@ class RoboFile extends \Robo\Tasks
         }
 
         $this->io()->write(Yaml::dump($configuration, 5, 2));
+    }
+
+    /**
+     * Validate the configuration files
+     *
+     * Checks each configuration file against the JSON schema (unknown keys,
+     * wrong types) and the merged configuration for missing values.
+     *
+     * @return CommandError|void
+     */
+    public function validate()
+    {
+        $configFiles = array_filter($this->getConfigFiles(), 'is_file');
+        if (true === empty($configFiles)) {
+            $this->io()->error('No configuration file found');
+            return new CommandError();
+        }
+
+        $schema = json_decode(file_get_contents(__DIR__ . '/../pap.schema.json'));
+        $errors = [];
+        // Check the single files first, then the merged values
+        foreach ($configFiles as $configFile) {
+            $errors = array_merge($errors, $this->validateConfigFile($configFile, $schema));
+        }
+        // Only continue if no schema errors so far
+        if (true === empty($errors)) {
+            $errors = $this->validateMergedConfig();
+        }
+
+        if (false === empty($errors)) {
+            $this->io()->error('Configuration is invalid');
+            $this->io()->listing($errors);
+            return new CommandError();
+        }
+
+        $this->io()->success('Configuration is valid');
+    }
+
+    /**
+     * Validate a single configuration file against the JSON schema
+     *
+     * @param string $configFile Path to the configuration file
+     * @param object $schema JSON schema
+     * @return string[] List of errors
+     */
+    private function validateConfigFile($configFile, $schema)
+    {
+        $fileName = basename($configFile);
+        $configuration = Yaml::parseFile($configFile);
+
+        // Empty file
+        if ($configuration === null) {
+            return [];
+        }
+
+        // Type cast mode accepts associative arrays as objects
+        $validator = new \JsonSchema\Validator();
+        $validator->validate($configuration, $schema, \JsonSchema\Constraints\Constraint::CHECK_MODE_TYPE_CAST);
+
+        $errors = [];
+        foreach ($validator->getErrors() as $error) {
+            $location = (false === empty($error['property'])) ? $error['property'] . ' - ' : '';
+            $errors[] = $fileName . ': ' . $location . $error['message'];
+        }
+        return $errors;
+    }
+
+    /**
+     * Validate the merged configuration for missing values
+     *
+     * Values may be split across pap.yml and pap.local.yml,
+     * so some required values can only be checked after merging.
+     *
+     * @return string[] List of errors
+     */
+    private function validateMergedConfig()
+    {
+        $errors = [];
+        $stages = (array)$this->getBuildProperty('stages');
+
+        // default stage has to be in list of all stages
+        $defaultStage = $this->getBuildProperty('settings.default-stage');
+        if (false === empty($defaultStage) && false === isset($stages[$defaultStage])) {
+            $errors[] = 'settings.default-stage - Stage »' . $defaultStage . '« is not configured';
+        }
+
+        // check missing host settings
+        foreach ($stages as $stageName => $stage) {
+            if (true === empty($stage['host'])) {
+                continue;
+            }
+            if (true === empty($stage['user'])) {
+                $errors[] = 'stages.' . $stageName . ' - Missing »user«, required if a host is set';
+            }
+            if (true === empty($stage['working-directory'])) {
+                $errors[] = 'stages.' . $stageName . ' - Missing »working-directory«, required if a host is set';
+            }
+        }
+
+        // check incomplete path settings
+        foreach ((array)$this->getBuildProperty('settings.sync-paths') as $index => $syncPath) {
+            if (true === empty($syncPath['source']) || true === empty($syncPath['target'])) {
+                $errors[] = 'settings.sync-paths[' . $index . '] - Both »source« and »target« are required';
+            }
+        }
+        foreach ((array)$this->getBuildProperty('settings.prepare-sync-paths') as $index => $syncPath) {
+            if (true === empty($syncPath['source']) || true === empty($syncPath['target'])) {
+                $errors[] = 'settings.prepare-sync-paths[' . $index . '] - Both »source« and »target« are required';
+            }
+        }
+
+        return $errors;
     }
 
     /**

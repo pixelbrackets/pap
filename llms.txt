@@ -20,6 +20,14 @@ wizard. New projects may start from the skeleton instead.
 Every command that takes a stage accepts it as argument or `--stage`. Without
 one, `settings.default-stage` is used, falling back to `local`.
 
+Add `--no-interaction` when running commands from scripts or AI agents. All
+questions are answered with their default value then: `init` writes example
+values, `sync` and `deploy` exit with 1 if a safety check fails.
+The tasks `pap watch` (runs until stopped), `pap ssh` (opens a shell) and
+`pap view` (opens a browser) don't make sense in non-interactive mode.
+
+Add `--simulate` for a dry run of a task.
+
 - `pap init` - interactive wizard to generate `pap.yml`
 - `pap publish [stage]` - full stack: lint, test:unit, deploy, test:smoke, test:integration
 - `pap deploy [stage]` - build, sync files, run `composer install` on the stage, write `.pap.lock`; refused if the branch is not in `lock-branches`
@@ -36,6 +44,7 @@ one, `settings.default-stage` is used, falling back to `local`.
 - `pap ssh [stage]` / `pap ssh:exec [stage] [cmd]` - open SSH session or run a command on the stage
 - `pap view [stage]` - open the stage `origin` in the browser
 - `pap show [section]` - show the merged configuration
+- `pap validate` - check the configuration files, exits with 1 on errors; run it after editing `pap.yml`
 - `pap list` - list all available commands
 
 ## Config

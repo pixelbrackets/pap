@@ -119,6 +119,7 @@ composer install
 - Add `--simulate` to each task command to trigger a dry run first
   - User defined scripts and remote commands are not executed in this mode
   - Sync runs a rsync dry run and lists all files which _would_ change on the stage
+- Add `--no-interaction` to run tasks in scripts, all questions are answered with their default value
 - Most tasks have a stage as target, passed as argument (eg. `deploy live`) or with `--stage <stagename>`
   - If no stage name is passed, the name "local" is used as default - use this for development on your local machine
 
@@ -169,6 +170,7 @@ Some common tasks are:
 **Verify:**
 ```bash
 ./vendor/bin/pap show stages # Show all configured stages and their details
+./vendor/bin/pap validate # Check the configuration files for errors
 ```
 
 ### Commands
@@ -226,6 +228,7 @@ test              Alias to run »test:integration«
 test:integration  Run integration tests against target stage
 test:smoke        Run a build verification test against target stage
 test:unit         Run unit tests against local code
+validate          Validate the configuration files
 view              Open the public URL of target stage in the browser
 watch             Sync changed files automatically to target stage
 ```

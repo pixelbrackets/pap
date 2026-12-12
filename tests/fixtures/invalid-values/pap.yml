@@ -1,0 +1,9 @@
+# Configuration with missing values to test the validate command
+settings:
+  default-stage: missing
+  sync-paths:
+    - source: src/
+
+stages:
+  live:
+    host: example.com

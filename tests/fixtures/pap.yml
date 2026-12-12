@@ -38,6 +38,7 @@ stages:
   faulty:
     user: nada
     host: zilch
+    working-directory: /var/www/
   live:
     user: johndoe
     host: example.com

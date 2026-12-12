@@ -395,6 +395,7 @@ Useful standalone commands for development:
 …or use these commands for quick debugging:
 
 - `./vendor/bin/pap show stages` - Display all configured stages of the current project
+- `./vendor/bin/pap validate` - Check the configuration files for unknown keys, wrong types and missing values
 - `./vendor/bin/pap ssh:exec test "<command>"` - Execute a single command on a stage
   - Examples:
 
@@ -414,6 +415,8 @@ Useful standalone commands for development:
   - For example `pap ssh live` is an alias for `pap ssh:connect live`
   - The above-mentioned command `./vendor/bin/pap composer:command test "clear-cache"`
     is aliased as `./vendor/bin/pap composer test "clear-cache"`
+- When you want to use PAP in CI scripts or agents, then pass the `--no-interaction` flag
+  to let all tasks with questions run with default answers (safety checks still stop a task)
 - When you switch a lot between projects, you may consider installing PAP globally
   → See [Global Installation](../README.md#global-installation) for details
 - Set `default-stage` in `pap.local.yml` to change the default target stage per machine.

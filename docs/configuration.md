@@ -43,6 +43,10 @@ or wrong types. Add this line at the top of `pap.yml` and `pap.local.yml`
 # yaml-language-server: $schema=https://pap.app.pixelbrackets.de/pap.schema.json
 ```
 
+Run `pap validate` to check all configuration files on the command line.
+Besides the schema, it checks the merged configuration of `pap.yml` and
+`pap.local.yml` for missing values, eg. a stage with a host but without user.
+
 ## Path Conventions
 
 - Local paths are relative to the Git root directory, unless stated otherwise
@@ -263,10 +267,10 @@ stages for the local machine only in `pap.local.yml`.
 
 | Key                 | Type    | Default    | Description                                                                                             |
 |---------------------|---------|------------|---------------------------------------------------------------------------------------------------------|
-| `user`              | string  | -          | SSH user, the local machine must be authorized to log in with it                                         |
+| `user`              | string  | -          | SSH user, the local machine must be authorized to log in with it. Required if `host` is set              |
 | `host`              | string  | -          | SSH host (domain or IP address). Without a host, file synchronization is skipped (app runs from the Git checkout) |
 | `port`              | integer | `22`       | SSH port                                                                                                |
-| `working-directory` | string  | -          | Absolute path on the host, with trailing slash                                                          |
+| `working-directory` | string  | -          | Absolute path on the host, with trailing slash. Required if `host` is set                               |
 | `origin`            | string  | -          | Public URL of the app, used by `view`, `smoketest` and `test`                                           |
 | `rsync.options`     | string  | (none)     | Rsync arguments, eg. `-razc`                                                                            |
 | `composer.phar`     | string  | `composer` | Path to the Composer binary on the host                                                                 |
