@@ -26,12 +26,19 @@ use Symfony\Component\Yaml\Yaml;
 
 class RoboFile extends \Robo\Tasks
 {
-    private $configDirectory = '';
+    private $configDirectory = null;
 
     public function __construct()
     {
         // Calculate path to configuration directory
         $this->configDirectory = $this->findConfigDirectory();
+        if ($this->configDirectory !== null) {
+            Robo::output()->writeln('<info>Using configuration from ' . $this->configDirectory . '</info>');
+        }
+        // init task creates the configuration, skip redundant message then
+        if ($this->configDirectory === null && Robo::input()->getFirstArgument() !== 'init') {
+            Robo::output()->writeln('<comment>No configuration file found - Run »pap init« to create one</comment>');
+        }
 
         try {
             Robo::loadConfiguration(array_map('realpath', $this->getConfigFiles()));
@@ -67,33 +74,29 @@ class RoboFile extends \Robo\Tasks
      * 2. Git repository root
      * 3. build/ subdirectory relative to Git root
      *
-     * @return string Path to the config directory with trailing slash
+     * @return string|null Path to the config directory with trailing slash, null if no configuration was found
      */
     private function findConfigDirectory()
     {
         // Check current working directory
         $cwd = getcwd();
-        if (file_exists($cwd . '/pap.yml')) {
-            Robo::output()->writeln('<info>Using configuration from ' . $cwd . '/</info>');
+        if (file_exists($cwd . '/' . 'pap.yml') || file_exists($cwd . '/' . 'build.common.properties.yml')) {
             return $cwd . '/';
         }
 
         // Try to auto-detect the Git repository root and its build/ subdirectory
         $gitRoot = $this->getGitRootPath();
         if ($gitRoot !== null) {
-            if (file_exists($gitRoot . '/pap.yml')) {
-                Robo::output()->writeln('<info>Using configuration from ' . $gitRoot . '/</info>');
+            if (file_exists($gitRoot . '/' . 'pap.yml') || file_exists($gitRoot . '/' . 'build.common.properties.yml')) {
                 return $gitRoot . '/';
             }
 
-            if (file_exists($gitRoot . '/build/pap.yml')) {
-                Robo::output()->writeln('<info>Using configuration from ' . $gitRoot . '/build/</info>');
+            if (file_exists($gitRoot . '/build/' . 'pap.yml') || file_exists($gitRoot . '/build/' . 'build.common.properties.yml')) {
                 return $gitRoot . '/build/';
             }
         }
 
-        // Fall back to current working directory (e.g. for init command)
-        return $cwd . '/';
+        return null;
     }
 
     /**
@@ -104,8 +107,8 @@ class RoboFile extends \Robo\Tasks
     private function getConfigFiles()
     {
         return [
-            $this->configDirectory . 'build.common.properties.yml', // Keep for backwards compatibility
-            $this->configDirectory . 'build.local.properties.yml', // Keep for backwards compatibility
+            $this->configDirectory . 'build.common.properties.yml', // @deprecated Keep for backwards compatibility
+            $this->configDirectory . 'build.local.properties.yml', // @deprecated Keep for backwards compatibility
             $this->configDirectory . 'pap.yml',
             $this->configDirectory . 'pap.local.yml',
         ];
@@ -1251,11 +1254,11 @@ class RoboFile extends \Robo\Tasks
      */
     public function validate()
     {
-        $configFiles = array_filter($this->getConfigFiles(), 'is_file');
-        if (true === empty($configFiles)) {
+        if ($this->configDirectory === null) {
             $this->io()->error('No configuration file found');
             return new CommandError();
         }
+        $configFiles = array_filter($this->getConfigFiles(), 'is_file');
 
         $schema = json_decode(file_get_contents(__DIR__ . '/../pap.schema.json'));
         $errors = [];
