@@ -899,16 +899,19 @@ class RoboFile extends \Robo\Tasks
             $this->io()->note('»lock« file not readable');
             return true;
         }
-        $lock = str_getcsv($lock);
+        $lock = str_getcsv(trim($lock), ',', '"', '\\');
+        $lastStage = $lock[0] ?? '';
+        $lastBranch = $lock[1] ?? '';
+        $lastDeployment = (int)($lock[2] ?? 0);
 
-        if ((string)$lock[0] !== $stage) {
+        if ($lastStage !== $stage) {
             $this->io()->warning('The last stage used for deployment differs');
             if (false === $this->io()->confirm('Continue anyway?', false)) {
                 return false;
             }
         }
 
-        if ((string)$lock[1] !== $this->getCurrentGitBranch()) {
+        if ($lastBranch !== $this->getCurrentGitBranch()) {
             $this->io()->warning('The last branch used for deployment differs');
             return false;
         }
@@ -918,7 +921,7 @@ class RoboFile extends \Robo\Tasks
         $lockTimeout = (int)($this->getBuildProperty('settings.sync-lock-timeout')
             ?: $this->getBuildProperty('sync-lock-timeout')
             ?: 259200);
-        if (((int)$lock[2] + $lockTimeout) < time()) {
+        if (($lastDeployment + $lockTimeout) < time()) {
             $this->io()->warning('The last deployment is too long ago');
             return false;
         }
@@ -997,8 +1000,9 @@ class RoboFile extends \Robo\Tasks
             return;
         }
 
-        $lock = $stage . ',' . $this->getCurrentGitBranch() . ',' . time();
-        file_put_contents($this->configDirectory . '.pap.lock', $lock);
+        $lockFile = fopen($this->configDirectory . '.pap.lock', 'w');
+        fputcsv($lockFile, [$stage, $this->getCurrentGitBranch(), time()], ',', '"', '\\');
+        fclose($lockFile);
     }
 
     /**
