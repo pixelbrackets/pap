@@ -32,11 +32,13 @@ class RoboFile extends \Robo\Tasks
     {
         // Calculate path to configuration directory
         $this->configDirectory = $this->findConfigDirectory();
-        if ($this->configDirectory !== null) {
+        // Keep output of »show json« clean, it contains the config directory already
+        $isJsonOutput = Robo::input()->getFirstArgument() === 'show' && Robo::input()->hasParameterOption('json');
+        if ($this->configDirectory !== null && false === $isJsonOutput) {
             Robo::output()->writeln('<info>Using configuration from ' . $this->configDirectory . '</info>');
         }
         // init task creates the configuration, skip redundant message then
-        if ($this->configDirectory === null && Robo::input()->getFirstArgument() !== 'init') {
+        if ($this->configDirectory === null && Robo::input()->getFirstArgument() !== 'init' && false === $isJsonOutput) {
             Robo::output()->writeln('<comment>No configuration file found - Run »pap init« to create one</comment>');
         }
 
@@ -1208,17 +1210,22 @@ class RoboFile extends \Robo\Tasks
     }
 
     /**
-     * Pretty print configuration for debugging
+     * Pretty print the merged configuration for debugging
      *
-     * @param string $scope What part of the configuration to print (all | stages)
+     * @param string $scope What to print (all = everything as YAML - default, json = everything as JSON, stages = table of all stages)
      */
     public function show($scope = 'all')
     {
+        // Show the effective default stage, even if not configured
+        $settings = (array)$this->getBuildProperty('settings');
+        $settings['default-stage'] = $this->getDefaultStage();
         $configuration = [
+            'config-directory' => $this->configDirectory,
             'repository-path' => $this->getBuildProperty('repository-path'),
-            'settings' => $this->getBuildProperty('settings'),
+            'settings' => $settings,
             'stages' => $this->getBuildProperty('stages')
         ];
+
         if ($scope === 'stages') {
             $stages = [];
             foreach ((array)$configuration['stages'] as $stagename => $stage) {
@@ -1238,6 +1245,13 @@ class RoboFile extends \Robo\Tasks
             $this->io()->newLine();
             $this->say('Hint: Use command »ssh <stage>« to SSH connect to one of the above stages right away, use »view <stage>« to open the public URL of target stage in the browser.');
 
+            return;
+        }
+
+        if ($scope === 'json') {
+            $json = json_encode($configuration, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            // Raw output, values may contain characters used for console formatting
+            $this->output()->writeln($json, OutputInterface::OUTPUT_RAW);
             return;
         }
 

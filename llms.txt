@@ -43,7 +43,7 @@ Add `--simulate` for a dry run of a task.
 - `pap composer:command [stage] [cmd]` - run a Composer command on the stage
 - `pap ssh [stage]` / `pap ssh:exec [stage] [cmd]` - open SSH session or run a command on the stage
 - `pap view [stage]` - open the stage `origin` in the browser
-- `pap show [section]` - show the merged configuration
+- `pap show [scope]` - show the merged configuration as YAML; `pap show json` prints it as JSON, `pap show stages` prints a table of all stages
 - `pap validate` - check the configuration files, exits with 1 on errors; run it after editing `pap.yml`
 - `pap list` - list all available commands
 

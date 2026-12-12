@@ -64,6 +64,16 @@ class PapCommandsTest extends TestCase
                 'show', 'stages',
             ],
             [
+                '"repository-path":',
+                0,
+                'show', 'json',
+            ],
+            [
+                '"default-stage": "local"',
+                0,
+                'show', 'json',
+            ],
+            [
                 'Configuration is valid',
                 0,
                 'validate',

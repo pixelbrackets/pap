@@ -170,6 +170,7 @@ Some common tasks are:
 **Verify:**
 ```bash
 ./vendor/bin/pap show stages # Show all configured stages and their details
+./vendor/bin/pap show json # Print the merged configuration as JSON
 ./vendor/bin/pap validate # Check the configuration files for errors
 ```
 
