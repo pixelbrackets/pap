@@ -113,7 +113,7 @@ settings:
 ### `settings.composer`
 
 Composer fetches packages during `build` and `deploy`.
-Composer tasks are skipped if this section is missing.
+The `composer install` action is skipped if the `working-directory` is missing.
 
 | Key                 | Type   | Default    | Description                                                           |
 |---------------------|--------|------------|-----------------------------------------------------------------------|
@@ -201,6 +201,7 @@ settings:
 ### `settings.unit-test`
 
 Run unit tests against the local code with `test:unit`.
+The task is skipped if the `working-directory` is missing.
 
 | Key                         | Type   | Default    | Description                                                   |
 |-----------------------------|--------|------------|---------------------------------------------------------------|
@@ -229,6 +230,8 @@ settings:
 
 Run Codeception tests against a deployed stage with `test`.
 The `origin` of the stage is passed to the tests as `$_ENV['BASEURL']`.
+The task is skipped if the `working-directory` is missing.
+
 The legacy key `settings.test` still works.
 
 | Key                             | Type   | Default    | Description                                                     |
@@ -248,6 +251,7 @@ settings:
 ### `settings.watch`
 
 The `watch` task syncs changed files to a stage right away.
+The task is skipped if the `working-directory` is missing.
 
 | Key                 | Type   | Default    | Description                                                                                                  |
 |---------------------|--------|------------|--------------------------------------------------------------------------------------------------------------|

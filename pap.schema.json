@@ -40,7 +40,7 @@
           }
         },
         "composer": {
-          "description": "Composer fetches packages during build and deploy. Composer tasks are skipped if missing",
+          "description": "Composer fetches packages during build and deploy. Composer tasks are skipped if working-directory is missing",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -142,7 +142,7 @@
               "additionalProperties": false,
               "properties": {
                 "working-directory": {
-                  "description": "Directory to run PHPUnit in",
+                  "description": "Directory to run PHPUnit in. PHPUnit is skipped if missing",
                   "type": "string"
                 },
                 "config": {
@@ -166,7 +166,7 @@
           "$ref": "#/definitions/integrationTest"
         },
         "watch": {
-          "description": "The watch task syncs changed files to a stage right away",
+          "description": "The watch task syncs changed files to a stage right away. The task is skipped if working-directory is missing",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -245,7 +245,7 @@
           "additionalProperties": false,
           "properties": {
             "working-directory": {
-              "description": "Directory with the Codeception setup, usually test/",
+              "description": "Directory with the Codeception setup, usually test/. Codeception is skipped if missing",
               "type": "string"
             },
             "suite": {

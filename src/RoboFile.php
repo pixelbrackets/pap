@@ -657,7 +657,7 @@ class RoboFile extends \Robo\Tasks
     {
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
         $composerSettings = $this->getBuildProperty('settings.composer');
-        if (true === empty($composerSettings)) {
+        if (true === empty($composerSettings['working-directory'])) {
             $this->say('Composer not configured - Nothing to do');
             return;
         }
@@ -723,7 +723,7 @@ class RoboFile extends \Robo\Tasks
     {
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
         $options['command'] = $cmd ?: $options['command'];
-        if (true === empty($this->getBuildProperty('settings.composer'))) {
+        if (true === empty($this->getBuildProperty('settings.composer.working-directory'))) {
             $this->say('Composer not configured - Nothing to do');
             return;
         }
@@ -1364,11 +1364,18 @@ class RoboFile extends \Robo\Tasks
     {
         $options['stage'] = $stage ?: $options['stage'] ?: $this->getDefaultStage();
 
+        // Skip task it working-directory is missing
+        $watchDirectory = $this->getBuildProperty('settings.watch.working-directory');
+        if (true === empty($watchDirectory)) {
+            $this->say('Watch not configured - Nothing to do');
+            return;
+        }
+
         $this->io()->note('Watching for changes and syncing to stage: ' . $options['stage']);
 
         $this->taskWatch()
             ->monitor(
-                $this->getBuildProperty('repository-path') . $this->getBuildProperty('settings.watch.working-directory'),
+                $this->getBuildProperty('repository-path') . $watchDirectory,
                 function () use ($options) {
                     $this->sync('', $options);
                 }
