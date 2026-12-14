@@ -1,5 +1,17 @@
 # Changelog
 
+2026-12-12 Dan Kleine <mail@pixelbrackets.de>
+
+  * FEATURE Add JSON output to show command
+  * FEATURE Show failed autodetection
+  * FEATURE Add validate command
+  * FEATURE Add schema.json for configuration files
+  * FEATURE Add missing exit codes to failed tasks
+  * BUGFIX Make up dry run mode
+  * BUGFIX Support commas in branch names in lock file
+  * BUGFIX Skip tasks without working directory
+  * BUGFIX Read repository path and lock timeout from settings
+
 2026-11-20 Dan Kleine <mail@pixelbrackets.de>
 
   * 9.4.1
