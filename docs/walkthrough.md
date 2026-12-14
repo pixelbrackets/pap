@@ -14,6 +14,7 @@ which is configured already, see [Use PAP](../README.md#usage) instead.
 - Managing dependencies
 - Running tests and smoke tests
 - Complete publication workflow
+- Publishing from a CI pipeline
 - Some additional tips and tricks for development
 
 **Prerequisites:** Git repository, SSH access to target server, basic command line knowledge
@@ -374,6 +375,52 @@ PAP will skip any command which is not configured in the configuration file.
 So it is okay to run the `publish` command even when you sync static files only.
 
 **🎉 That's it! Your app is now published to the test stage.**
+
+## Continuous Integration
+
+The same command publishes the app in a CI pipeline as well. You don't need
+a separate setup, just repeat the same command you run locally in your pipeline as well.
+
+The CI runner needs PHP, Composer, Git, SSH and rsync, and an SSH key with access to the stage.
+Store the private key and the host key of the stage as secret variables `SSH_PRIVATE_KEY`
+and `SSH_KNOWN_HOSTS` (the output of `ssh-keyscan example.com`).
+
+_Example für GitLab (`.gitlab-ci.yml`)_:
+
+```yaml
+publish:
+  image: composer:2
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  before_script:
+    - apk add --no-cache rsync openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    - echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+  script:
+    - composer install --working-dir=build
+    - ./build/vendor/bin/pap publish live --no-interaction
+```
+
+_Example for GitHub (`.github/workflows/publish.yml`)_:
+
+```yaml
+name: Publish
+on:
+  push:
+    branches: [main]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - run: composer install --working-dir=build
+      - run: ./build/vendor/bin/pap publish live --no-interaction
+```
 
 ## Next Steps
 
